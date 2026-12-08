@@ -1047,6 +1047,7 @@ function triggerCleanup() {
 // FUNGSI EXPORT KREDENSIAL (WORD TEMPLATE)
 // ==========================================
 function exportKredensial(nip, actorNip) {
+  let tempDoc = null;
   try {
     const effectiveActor = actorNip || nip;
     if (!_canEditNip(nip, effectiveActor)) {
@@ -1087,7 +1088,6 @@ function exportKredensial(nip, actorNip) {
     const templateId = "11ZBLjpRmeZYBTrR9aZVDZL4yX1clju6A5eWhfw7B07s";
     const namaPegawai = String(userData[headers.indexOf("NAMA")] || nip);
     
-    let tempDoc;
     try {
         tempDoc = DriveApp.getFileById(templateId).makeCopy("Kredensial_Export_" + namaPegawai);
     } catch(errTemplate) {
@@ -1149,20 +1149,102 @@ function exportKredensial(nip, actorNip) {
         let strUrl = String(fotoUrl);
         let match = strUrl.match(/id=([-\w]{15,})/); // Ubah batasan length regex untuk menoleransi berbagai ID Google Drive
         if (!match) match = strUrl.match(/\/d\/([-\w]{15,})/);
+        if (!match && (strUrl.indexOf("drive.google.com") !== -1 || strUrl.indexOf("googleusercontent.com") !== -1)) {
+            match = strUrl.match(/([-\w]{25,})/);
+        }
         if (match && match[1]) {
             fotoId = String(match[1]).replace(/[^a-zA-Z0-9_-]/g, ""); // Anti hidden-characters pada ID
         }
     }
 
-    // Ambil foto blob SATU KALI saja untuk mencegah error pemanggilan berkali-kali
+    // Ambil foto secara aman + validasi magic bytes & fallback thumbnail Drive untuk mencegah error "Data gambar tidak valid."
+    let fotoFile = null;
     let fotoBlob = null;
+    let fotoThumbBlob = null;
+    let thumbFetched = false;
+
+    const getFallbackThumbnailBlob = function() {
+        if (thumbFetched) return fotoThumbBlob;
+        thumbFetched = true;
+        if (!fotoFile) return null;
+        try {
+            const tb = fotoFile.getThumbnail();
+            if (tb && tb.getBytes().length > 0) {
+                fotoThumbBlob = tb;
+            }
+        } catch (eThumb) {
+            fotoThumbBlob = null;
+        }
+        return fotoThumbBlob;
+    };
+
     if (fotoId && fotoId !== "") {
         try {
-            fotoBlob = DriveApp.getFileById(fotoId).getBlob();
+            fotoFile = DriveApp.getFileById(fotoId);
+            const rawBlob = fotoFile.getBlob();
+            const bytes = rawBlob.getBytes();
+            if (bytes && bytes.length >= 4) {
+                const b0 = bytes[0] & 0xFF;
+                const b1 = bytes[1] & 0xFF;
+                const b2 = bytes[2] & 0xFF;
+                const b3 = bytes[3] & 0xFF;
+                if (b0 === 0xFF && b1 === 0xD8 && b2 === 0xFF) {
+                    rawBlob.setContentType("image/jpeg");
+                    fotoBlob = rawBlob;
+                } else if (b0 === 0x89 && b1 === 0x50 && b2 === 0x4E && b3 === 0x47) {
+                    rawBlob.setContentType("image/png");
+                    fotoBlob = rawBlob;
+                } else if (b0 === 0x47 && b1 === 0x49 && b2 === 0x46) {
+                    rawBlob.setContentType("image/gif");
+                    fotoBlob = rawBlob;
+                }
+            }
+            // Jika format bukan JPEG/PNG/GIF murni (mis. WebP/HEIC/BMP), gunakan thumbnail terkonversi Google Drive
+            if (!fotoBlob) {
+                getFallbackThumbnailBlob();
+            }
         } catch (e) {
             fotoBlob = null;
+            fotoThumbBlob = null;
         }
     }
+
+    const insertFotoSafely = function(parentEl, childIdx) {
+        const doInsert = function(blobToUse) {
+            if (!blobToUse) return false;
+            let img = null;
+            if (parentEl.getType() === DocumentApp.ElementType.PARAGRAPH) {
+                img = parentEl.asParagraph().insertInlineImage(childIdx, blobToUse);
+            } else if (parentEl.getType() === DocumentApp.ElementType.LIST_ITEM) {
+                img = parentEl.asListItem().insertInlineImage(childIdx, blobToUse);
+            }
+            if (img) {
+                img.setWidth(85);
+                img.setHeight(113);
+                return true;
+            }
+            return false;
+        };
+
+        if (fotoBlob) {
+            try {
+                if (doInsert(fotoBlob)) return true;
+            } catch (eRawImg) {
+                // Blob mentah ditolak DocumentApp (mis. CMYK JPEG / JPEG korup / terlalu besar), lanjut ke fallback thumbnail
+                fotoBlob = null;
+            }
+        }
+
+        const thumbBlob = getFallbackThumbnailBlob();
+        if (thumbBlob) {
+            try {
+                if (doInsert(thumbBlob)) return true;
+            } catch (eThumbImg) {
+                fotoThumbBlob = null;
+            }
+        }
+        return false;
+    };
 
     const elementsToReplace = [];
     if (body) elementsToReplace.push(body);
@@ -1185,22 +1267,16 @@ function exportKredensial(nip, actorNip) {
 
             // B. Proses Penempelan Gambar (FOTO) - Mengubah string <<FOTO>> menjadi gambar fisik
             let fotoTags = ["<<FOTO>>", "«FOTO»", "<< FOTO >>", "« FOTO »", "<<\\s*FOTO\\s*>>"];
-            if (fotoBlob) {
+            if (fotoBlob || fotoThumbBlob || fotoFile) {
                 fotoTags.forEach(function(fTag) {
                     let found = element.findText(fTag);
                     while (found) {
                         let textEl = found.getElement().asText();
                         let p = textEl.getParent();
                         
-                        // Sisipkan gambar asli seukuran pasfoto 3x4 (85x113 pt) agar rapih di tabel
-                        if (p.getType() === DocumentApp.ElementType.PARAGRAPH) {
-                            let img = p.asParagraph().insertInlineImage(p.getChildIndex(textEl), fotoBlob);
-                            img.setWidth(85); 
-                            img.setHeight(113);
-                        } else if (p.getType() === DocumentApp.ElementType.LIST_ITEM) {
-                            let img = p.asListItem().insertInlineImage(p.getChildIndex(textEl), fotoBlob);
-                            img.setWidth(85); 
-                            img.setHeight(113);
+                        // Sisipkan gambar seukuran pasfoto 3x4 (85x113 pt) dengan proteksi anti-crash & fallback thumbnail
+                        if (p.getType() === DocumentApp.ElementType.PARAGRAPH || p.getType() === DocumentApp.ElementType.LIST_ITEM) {
+                            insertFotoSafely(p, p.getChildIndex(textEl));
                         }
                         
                         // Hapus label text <<FOTO>> 
@@ -1241,6 +1317,9 @@ function exportKredensial(nip, actorNip) {
 
     return { success: true, url: exportUrl };
   } catch (e) {
+    if (tempDoc) {
+      try { tempDoc.setTrashed(true); } catch (cleanupErr) {}
+    }
     return { success: false, message: "Sistem error saat memproses dokumen: " + e.message };
   }
 }// ==========================================

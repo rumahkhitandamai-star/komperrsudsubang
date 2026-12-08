@@ -1,0 +1,7 @@
+# Abaikan semua file secara default
+**/**
+
+# Hanya sertakan file wajib untuk Google Apps Script
+!appsscript.json
+!backend/*.gs
+!public/index.html
