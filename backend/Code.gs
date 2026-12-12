@@ -48,7 +48,7 @@ function calculateKredensialStatusServer(tanggalKredensial) {
   var d = new Date(tanggalKredensial);
   if (isNaN(d.getTime())) return "-";
   
-  d.setFullYear(d.getFullYear() + 3); // Kredensial berlaku 3 tahun
+  d.setFullYear(d.getFullYear() + 5); // Kredensial berlaku 5 tahun
   var today = new Date();
   
   d.setHours(0,0,0,0);

@@ -3619,12 +3619,12 @@
             'TANGGAL KREDENSIAL': { 
                 type: 'date-kredensial', 
                 pairedStatusCol: 'STATUS KREDENSIAL',
-                hint: 'Status Kredensial otomatis terhitung berlaku 3 tahun sejak tanggal ini'
+                hint: 'Status Kredensial otomatis terhitung berlaku 5 tahun sejak tanggal ini'
             },
             'STATUS KREDENSIAL': { 
                 type: 'select-status', 
                 options: ['', 'Aktif', 'Habis Masa Berlaku', '-'],
-                hint: 'Pada Profil, dihitung otomatis 3 tahun sejak Tanggal Kredensial'
+                hint: 'Pada Profil, dihitung otomatis 5 tahun sejak Tanggal Kredensial'
             },
             'INSTITUSI PENDIDIKAN TERAKHIR': { type: 'uppercase', hint: 'Nama instansi pendidikan terakhir (huruf kapital)' },
             'JURUSAN': { type: 'select', options: ['', 'Keperawatan', 'Kebidanan'] },
@@ -3685,7 +3685,7 @@
             if (!dateStr || dateStr === '-') return '';
             const d = new Date(dateStr);
             if (isNaN(d.getTime())) return '';
-            d.setFullYear(d.getFullYear() + 3);
+            d.setFullYear(d.getFullYear() + 5);
             d.setHours(0, 0, 0, 0);
             const today = new Date();
             today.setHours(0, 0, 0, 0);
@@ -5324,11 +5324,11 @@
                 }
             ];
 
-            // Kredensial berlaku 3 tahun dari tanggal kredensial
+            // Kredensial berlaku 5 tahun dari tanggal kredensial
             if (currentUser.tanggal_kredensial && currentUser.tanggal_kredensial !== '-' && String(currentUser.tanggal_kredensial).trim() !== '') {
                 const kd = new Date(currentUser.tanggal_kredensial);
                 if (!isNaN(kd.getTime())) {
-                    kd.setFullYear(kd.getFullYear() + 3);
+                    kd.setFullYear(kd.getFullYear() + 5);
                     docConfigs.push({
                         label: 'Kredensial Komite Keperawatan',
                         nomor: currentUser.status_kredensial ? 'Status: ' + currentUser.status_kredensial : '',
@@ -5857,7 +5857,7 @@
                 return; 
             }
             const d = new Date(dateVal);
-            d.setFullYear(d.getFullYear() + 3);
+            d.setFullYear(d.getFullYear() + 5);
             const today = new Date();
             
             d.setHours(0,0,0,0);
@@ -6847,7 +6847,7 @@
             if (tgl && tgl !== '-') {
                 const d = new Date(tgl);
                 if (!isNaN(d.getTime())) {
-                    d.setFullYear(d.getFullYear() + 3);
+                    d.setFullYear(d.getFullYear() + 5);
                     d.setHours(0, 0, 0, 0);
                     const today = new Date();
                     today.setHours(0, 0, 0, 0);
