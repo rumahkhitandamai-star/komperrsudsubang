@@ -1569,9 +1569,9 @@
                         <div><label class="block text-xs font-bold text-gray-500">Alamat Email</label><input type="email" id="edit_email" class="w-full p-2 border rounded text-sm box-border"></div>
                         <div><label class="block text-xs font-bold text-gray-500">Nomor NPWP</label><input type="text" id="edit_npwp" class="w-full p-2 border rounded text-sm box-border"></div>
                         <div class="sm:col-span-2 lg:col-span-3">
-                            <label class="block text-xs font-bold text-gray-500 mb-1">Upload KTP (JPG, JPEG, PNG)</label>
+                            <label class="block text-xs font-bold text-gray-500 mb-1">Upload KTP (JPG, JPEG, PNG, PDF)</label>
                             <div class="flex gap-2">
-                                <input type="file" id="inputKtp" accept=".jpg,.jpeg,.png" class="w-full text-xs border rounded p-1 box-border">
+                                <input type="file" id="inputKtp" accept=".jpg,.jpeg,.png,.pdf" class="w-full text-xs border rounded p-1 box-border">
                                 <button type="button" id="btnUploadKtp" onclick="handleUploadKtp()" class="bg-teal-600 text-white px-3 rounded text-xs font-bold">Upload</button>
                             </div>
                             <input type="hidden" id="edit_link_ktp">
@@ -1673,27 +1673,27 @@
                         
                         <div class="sm:col-span-2 lg:col-span-3 pt-4 border-t grid grid-cols-1 sm:grid-cols-3 gap-4">
                             <div>
-                                <label class="block text-xs font-bold text-gray-500 mb-1">Upload SK Terakhir (JPG, JPEG, PNG)</label>
+                                <label class="block text-xs font-bold text-gray-500 mb-1">Upload SK Terakhir (JPG, JPEG, PNG, PDF)</label>
                                 <div class="flex gap-2">
-                                    <input type="file" id="inputSkTerakhir" accept=".jpg,.jpeg,.png" class="w-full text-xs border rounded p-1 box-border">
+                                    <input type="file" id="inputSkTerakhir" accept=".jpg,.jpeg,.png,.pdf" class="w-full text-xs border rounded p-1 box-border">
                                     <button type="button" onclick="handleUploadSkTerakhir()" class="bg-teal-600 text-white px-3 rounded text-xs font-bold">Upload</button>
                                 </div>
                                 <input type="hidden" id="edit_link_sk_terakhir">
                                 <p id="sk_terakhir_upload_status" class="text-[10px] text-gray-500 mt-1 break-words"></p>
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-gray-500 mb-1">Upload Jabatan Fungsional (JPG, JPEG, PNG)</label>
+                                <label class="block text-xs font-bold text-gray-500 mb-1">Upload Jabatan Fungsional (JPG, JPEG, PNG, PDF)</label>
                                 <div class="flex gap-2">
-                                    <input type="file" id="inputJabatanFungsional" accept=".jpg,.jpeg,.png" class="w-full text-xs border rounded p-1 box-border">
+                                    <input type="file" id="inputJabatanFungsional" accept=".jpg,.jpeg,.png,.pdf" class="w-full text-xs border rounded p-1 box-border">
                                     <button type="button" onclick="handleUploadJabatanFungsional()" class="bg-teal-600 text-white px-3 rounded text-xs font-bold">Upload</button>
                                 </div>
                                 <input type="hidden" id="edit_link_jabatan_fungsional">
                                 <p id="jabatan_fungsional_upload_status" class="text-[10px] text-gray-500 mt-1 break-words"></p>
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-gray-500 mb-1">Upload SK KGB (JPG, JPEG, PNG)</label>
+                                <label class="block text-xs font-bold text-gray-500 mb-1">Upload SK KGB (JPG, JPEG, PNG, PDF)</label>
                                 <div class="flex gap-2">
-                                    <input type="file" id="inputSkKgb" accept=".jpg,.jpeg,.png" class="w-full text-xs border rounded p-1 box-border">
+                                    <input type="file" id="inputSkKgb" accept=".jpg,.jpeg,.png,.pdf" class="w-full text-xs border rounded p-1 box-border">
                                     <button type="button" onclick="handleUploadSkKgb()" class="bg-teal-600 text-white px-3 rounded text-xs font-bold">Upload</button>
                                 </div>
                                 <input type="hidden" id="edit_link_sk_kgb">
@@ -1763,9 +1763,9 @@
                             <input type="text" id="edit_status_kredensial" readonly class="w-full p-2 border rounded text-sm box-border bg-gray-100 font-bold">
                         </div>
                         <div class="sm:col-span-2 pt-2 border-t">
-                            <label class="block text-xs font-bold text-gray-500 mb-1">Upload Sertifikat Jenjang Karir (JPG, JPEG, PNG)</label>
+                            <label class="block text-xs font-bold text-gray-500 mb-1">Upload Sertifikat Jenjang Karir (JPG, JPEG, PNG, PDF)</label>
                             <div class="flex gap-2">
-                                <input type="file" id="inputSertifikat" accept=".jpg,.jpeg,.png" class="w-full text-xs border rounded p-1 box-border">
+                                <input type="file" id="inputSertifikat" accept=".jpg,.jpeg,.png,.pdf" class="w-full text-xs border rounded p-1 box-border">
                                 <button type="button" onclick="handleUploadSertifikat()" class="bg-teal-600 text-white px-3 rounded text-xs font-bold">Upload</button>
                             </div>
                             <input type="hidden" id="edit_link_sertifikat">
@@ -1833,9 +1833,9 @@
                             </select>
                         </div>
                         <div class="sm:col-span-2 pt-2 border-t">
-                            <label class="block text-xs font-bold text-gray-500 mb-1">Upload Ijazah (JPG, JPEG, PNG)</label>
+                            <label class="block text-xs font-bold text-gray-500 mb-1">Upload Ijazah (JPG, JPEG, PNG, PDF)</label>
                             <div class="flex gap-2">
-                                <input type="file" id="inputIjazah" accept=".jpg,.jpeg,.png" class="w-full text-xs border rounded p-1 box-border">
+                                <input type="file" id="inputIjazah" accept=".jpg,.jpeg,.png,.pdf" class="w-full text-xs border rounded p-1 box-border">
                                 <button type="button" onclick="handleUploadIjazah()" class="bg-teal-600 text-white px-3 rounded text-xs font-bold">Upload</button>
                             </div>
                             <input type="hidden" id="edit_link_ijazah">
@@ -3665,13 +3665,13 @@
 
             // File Upload & Dokumen Link
             'FOTO': { type: 'upload', backendFn: 'uploadFoto', accept: '.jpg,.jpeg,.png', isImage: true },
-            'LINK KTP': { type: 'upload', backendFn: 'uploadKtpToDrive', accept: '.jpg,.jpeg,.png', isImage: true },
-            'LINK SK TERAKHIR': { type: 'upload', backendFn: 'uploadSkTerakhirToDrive', accept: '.jpg,.jpeg,.png', isImage: true },
-            'LINK JABATAN FUNGSIONAL': { type: 'upload', backendFn: 'uploadJabatanFungsionalToDrive', accept: '.jpg,.jpeg,.png', isImage: true },
-            'LINK SK KGB': { type: 'upload', backendFn: 'uploadSkKgbToDrive', accept: '.jpg,.jpeg,.png', isImage: true },
-            'LINK SERTIFIKAT JENJANG KARIR': { type: 'upload', backendFn: 'uploadSertifikatJenjangKarirToDrive', accept: '.jpg,.jpeg,.png', isImage: true },
+            'LINK KTP': { type: 'upload', backendFn: 'uploadKtpToDrive', accept: '.jpg,.jpeg,.png,.pdf', isImage: false },
+            'LINK SK TERAKHIR': { type: 'upload', backendFn: 'uploadSkTerakhirToDrive', accept: '.jpg,.jpeg,.png,.pdf', isImage: false },
+            'LINK JABATAN FUNGSIONAL': { type: 'upload', backendFn: 'uploadJabatanFungsionalToDrive', accept: '.jpg,.jpeg,.png,.pdf', isImage: false },
+            'LINK SK KGB': { type: 'upload', backendFn: 'uploadSkKgbToDrive', accept: '.jpg,.jpeg,.png,.pdf', isImage: false },
+            'LINK SERTIFIKAT JENJANG KARIR': { type: 'upload', backendFn: 'uploadSertifikatJenjangKarirToDrive', accept: '.jpg,.jpeg,.png,.pdf', isImage: false },
             'LINK SPK & RKK': { type: 'upload', backendFn: 'uploadSpkRkkToDrive', accept: '.jpg,.jpeg,.png,.pdf', isImage: false },
-            'LINK IJAZAH': { type: 'upload', backendFn: 'uploadIjazahToDrive', accept: '.jpg,.jpeg,.png', isImage: true },
+            'LINK IJAZAH': { type: 'upload', backendFn: 'uploadIjazahToDrive', accept: '.jpg,.jpeg,.png,.pdf', isImage: false },
             'LINK STR': { type: 'upload', backendFn: 'uploadStrToDrive', accept: '.jpg,.jpeg,.png,.pdf', isImage: false },
             'LINK SIPP SIPB': { type: 'upload', backendFn: 'uploadSippToDrive', accept: '.jpg,.jpeg,.png,.pdf', isImage: false },
             'LINK BTCLS': { type: 'upload', backendFn: 'uploadBtclsToDrive', accept: '.jpg,.jpeg,.png,.pdf', isImage: false },
@@ -4098,8 +4098,9 @@
                         break;
 
                     case 'upload':
+                        const uploadFmtLabel = cfg.isImage ? 'JPG, JPEG, PNG' : 'JPG, JPEG, PNG, PDF';
                         fieldHtml = '<div class="space-y-2">' +
-                            '  <label class="block text-xs font-bold text-gray-600 mb-1">' + escapeHtml(colName) + '</label>' +
+                            '  <label class="block text-xs font-bold text-gray-600 mb-1">' + escapeHtml(colName) + ' (' + uploadFmtLabel + ')</label>' +
                             '  <div id="swal-upload-preview-area" class="p-2.5 bg-gray-50 border border-gray-200 rounded-lg">' +
                             renderSwalUploadPreviewHtml(rawVal) +
                             '  </div>' +
@@ -4129,6 +4130,12 @@
                                 }
                                 if (file.size > 5 * 1024 * 1024) {
                                     if (uploadStatusEl) uploadStatusEl.innerHTML = '<span class="text-rose-500 font-semibold"><i class="fas fa-exclamation-triangle mr-1"></i>Ukuran file melebihi batas maksimal 5 MB.</span>';
+                                    return;
+                                }
+                                const allowedMimes = cfg.isImage ? ['image/jpeg', 'image/jpg', 'image/png'] : ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'];
+                                const allowedExts = cfg.isImage ? /\.(jpe?g|png)$/i : /\.(jpe?g|png|pdf)$/i;
+                                if (allowedMimes.indexOf(file.type) === -1 && !allowedExts.test(file.name || '')) {
+                                    if (uploadStatusEl) uploadStatusEl.innerHTML = '<span class="text-rose-500 font-semibold"><i class="fas fa-exclamation-triangle mr-1"></i>Format file harus ' + uploadFmtLabel + '.</span>';
                                     return;
                                 }
 
@@ -7637,7 +7644,7 @@
             }
             
             const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'];
-            if (allowedTypes.indexOf(file.type) === -1) {
+            if (allowedTypes.indexOf(file.type) === -1 && !/\.(jpe?g|png|pdf)$/i.test(file.name || '')) {
                 return Swal.fire('Format Salah', 'Hanya diperbolehkan format JPG, JPEG, PNG, atau PDF', 'error');
             }
             
