@@ -1600,6 +1600,7 @@
                 </div>
                 <div class="p-4 border-t bg-gray-50 rounded-b-xl shrink-0">
                     <button type="button" id="btnSaveFoto" onclick="handleUploadFoto()" class="w-full py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-bold transition-colors">Upload & Simpan</button>
+                    <button type="button" id="btnDeleteFoto" onclick="handleDeleteFoto()" class="hidden w-full py-2 mt-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-lg font-bold text-sm transition-colors"><i class="fas fa-trash-alt mr-1"></i> Hapus Foto Profil</button>
                 </div>
             </div>
         </div>
@@ -3109,6 +3110,30 @@
                 .replace(/>/g, '&gt;');
         }
 
+        const UPLOAD_DOC_MAP = {
+            ktp_upload_status: { cardId: 'card_link_ktp', hiddenId: 'edit_link_ktp', inputId: 'inputKtp', colName: 'LINK KTP', userProp: 'link_ktp', label: 'KTP', refreshFn: 'updateBiodataUI' },
+            sk_terakhir_upload_status: { cardId: 'card_link_sk_terakhir', hiddenId: 'edit_link_sk_terakhir', inputId: 'inputSkTerakhir', colName: 'LINK SK TERAKHIR', userProp: 'link_sk_terakhir', label: 'SK Terakhir', refreshFn: 'updateKepegawaianUI' },
+            jabatan_fungsional_upload_status: { cardId: 'card_link_jabatan_fungsional', hiddenId: 'edit_link_jabatan_fungsional', inputId: 'inputJabatanFungsional', colName: 'LINK JABATAN FUNGSIONAL', userProp: 'link_jabatan_fungsional', label: 'Jabatan Fungsional', refreshFn: 'updateKepegawaianUI' },
+            sk_kgb_upload_status: { cardId: 'card_link_sk_kgb', hiddenId: 'edit_link_sk_kgb', inputId: 'inputSkKgb', colName: 'LINK SK KGB', userProp: 'link_sk_kgb', label: 'SK KGB', refreshFn: 'updateKepegawaianUI' },
+            sertifikat_upload_status: { cardId: 'card_link_sertifikat', hiddenId: 'edit_link_sertifikat', inputId: 'inputSertifikat', colName: 'LINK SERTIFIKAT JENJANG KARIR', userProp: 'link_sertifikat_jenjang_karir', label: 'Sertifikat Jenjang Karir', refreshFn: 'updateUnitRuanganUI' },
+            spk_rkk_upload_status: { cardId: 'card_link_spk_rkk', hiddenId: 'edit_link_spk_rkk', inputId: 'inputSpkRkk', colName: 'LINK SPK & RKK', userProp: 'link_spk_rkk', label: 'SPK & RKK', refreshFn: 'updateUnitRuanganUI' },
+            ijazah_upload_status: { cardId: 'card_link_ijazah', hiddenId: 'edit_link_ijazah', inputId: 'inputIjazah', colName: 'LINK IJAZAH', userProp: 'link_ijazah', label: 'Ijazah', refreshFn: 'updatePendidikanUI' },
+            str_upload_status: { cardId: 'card_link_str', hiddenId: 'edit_link_str', inputId: 'inputStr', colName: 'LINK STR', userProp: 'link_str', label: 'STR', refreshFn: 'updateKompetensiUI' },
+            sipp_upload_status: { cardId: 'card_link_sipp', hiddenId: 'edit_link_sipp', inputId: 'inputSipp', colName: 'LINK SIPP SIPB', userProp: 'link_sipp_sipb', label: 'SIPP/SIPB', refreshFn: 'updateKompetensiUI' },
+            btcls_upload_status: { cardId: 'card_link_btcls', hiddenId: 'edit_link_btcls', inputId: 'inputBtcls', colName: 'LINK BTCLS', userProp: 'link_btcls', label: 'BTCLS', refreshFn: 'updateKompetensiUI' },
+            kamar_operasi_upload_status: { cardId: 'card_link_kamar_operasi', hiddenId: 'edit_link_kamar_operasi', inputId: 'inputKamarOperasi', colName: 'LINK PELATIHAN KAMAR OPERASI', userProp: 'link_pelatihan_kamar_operasi', label: 'Pelatihan Kamar Operasi', refreshFn: 'updateKompetensiUI' },
+            intensif_upload_status: { cardId: 'card_link_intensif', hiddenId: 'edit_link_intensif', inputId: 'inputIntensif', colName: 'LINK PELATIHAN INTENSIF', userProp: 'link_pelatihan_intensif', label: 'Pelatihan Intensif', refreshFn: 'updateKompetensiUI' },
+            hd_upload_status: { cardId: 'card_link_hd', hiddenId: 'edit_link_hd', inputId: 'inputHd', colName: 'LINK PELATIHAN HD', userProp: 'link_pelatihan_hd', label: 'Pelatihan HD', refreshFn: 'updateKompetensiUI' },
+            mu_upload_status: { cardId: 'card_link_mu', hiddenId: 'edit_link_mu', inputId: 'inputMu', colName: 'LINK PELATIHAN MU', userProp: 'link_pelatihan_mu', label: 'Pelatihan Midwife Update', refreshFn: 'updateKompetensiUI' }
+        };
+
+        function getUploadDocKeyByCardId(cardId) {
+            for (const key in UPLOAD_DOC_MAP) {
+                if (UPLOAD_DOC_MAP[key].cardId === cardId) return key;
+            }
+            return null;
+        }
+
         function renderSafeLinkPreview(linkId, url, label) {
             const linkEl = document.getElementById(linkId);
             if (!linkEl) return;
@@ -3122,7 +3147,11 @@
                 const safePreview = escapeHtml(previewUrl);
                 const safeHref = escapeHtml(safeUrl);
                 const safeLabel = escapeHtml(label || 'Dokumen');
-                linkEl.innerHTML = '<div class="mb-1"><img src="' + safePreview + '" alt="Preview ' + safeLabel + '" onerror="this.onerror=null;this.src=\'https://placehold.co/150x200/f3f4f6/0d9488?text=Gagal+Memuat\';" class="w-32 h-auto rounded border border-gray-300 shadow-sm"></div><a href="' + safeHref + '" target="_blank" rel="noopener noreferrer" class="text-teal-600 hover:underline text-xs"><i class="fas fa-external-link-alt mr-1"></i> Lihat ' + safeLabel + '</a>';
+                const statusKey = getUploadDocKeyByCardId(linkId);
+                const deleteBtnHtml = statusKey
+                    ? ' <button type="button" onclick="handleDeleteUploadedDoc(\'' + escapeJsAttr(statusKey) + '\')" class="inline-flex items-center gap-1 px-2 py-0.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded text-[11px] font-bold transition-colors cursor-pointer" title="Hapus file ' + safeLabel + '"><i class="fas fa-trash-alt"></i> Hapus</button>'
+                    : '';
+                linkEl.innerHTML = '<div class="mb-1"><img src="' + safePreview + '" alt="Preview ' + safeLabel + '" onerror="this.onerror=null;this.src=\'https://placehold.co/150x200/f3f4f6/0d9488?text=Gagal+Memuat\';" class="w-32 h-auto rounded border border-gray-300 shadow-sm"></div><div class="flex flex-wrap items-center gap-2"><a href="' + safeHref + '" target="_blank" rel="noopener noreferrer" class="text-teal-600 hover:underline text-xs"><i class="fas fa-external-link-alt mr-1"></i> Lihat ' + safeLabel + '</a>' + deleteBtnHtml + '</div>';
             } else {
                 linkEl.innerText = '-';
             }
@@ -3158,6 +3187,10 @@
             const statusEl = document.getElementById(statusId);
             if (!statusEl) return;
             const safeUrl = sanitizeUrl(linkVal);
+            const hasDocConfig = Boolean(UPLOAD_DOC_MAP[statusId]);
+            const deleteBtnHtml = hasDocConfig
+                ? '<button type="button" onclick="handleDeleteUploadedDoc(\'' + escapeJsAttr(statusId) + '\')" class="mt-1 inline-flex items-center gap-1 px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded text-[11px] font-bold transition-colors cursor-pointer"><i class="fas fa-trash-alt"></i> Hapus File</button>'
+                : '';
             if (safeUrl) {
                 let previewUrl = safeUrl;
                 if (previewUrl.indexOf('drive.google.com') !== -1 || previewUrl.indexOf('googleusercontent.com') !== -1) {
@@ -3165,9 +3198,9 @@
                     if (driveIdMatch) previewUrl = "https://drive.google.com/thumbnail?id=" + driveIdMatch[0] + "&sz=w500";
                 }
                 const safePreview = escapeHtml(previewUrl);
-                statusEl.innerHTML = '<div class="mt-2 mb-1"><img src="' + safePreview + '" alt="Preview" onerror="this.onerror=null;this.src=\'https://placehold.co/150x200/f3f4f6/0d9488?text=Gagal+Memuat\';" class="w-32 h-auto rounded border border-gray-300 shadow-sm"></div>';
+                statusEl.innerHTML = '<div class="mt-2 mb-1"><img src="' + safePreview + '" alt="Preview" onerror="this.onerror=null;this.src=\'https://placehold.co/150x200/f3f4f6/0d9488?text=Gagal+Memuat\';" class="w-32 h-auto rounded border border-gray-300 shadow-sm"></div>' + deleteBtnHtml;
             } else if (linkVal) {
-                statusEl.innerHTML = '<p class="mt-2 text-[10px] text-red-500 font-bold"><i class="fas fa-exclamation-triangle mr-1"></i>File lama tidak terbaca. Harap upload ulang.</p>';
+                statusEl.innerHTML = '<p class="mt-2 text-[10px] text-red-500 font-bold"><i class="fas fa-exclamation-triangle mr-1"></i>File lama tidak terbaca. Harap upload ulang.</p>' + deleteBtnHtml;
             } else {
                 statusEl.innerText = '';
             }
@@ -3523,6 +3556,13 @@
             if(id === 'modalUnitRuangan') fillFormEditUnitRuangan();
             if(id === 'modalPendidikan') fillFormEditPendidikan();
             if(id === 'modalKompetensi') fillFormEditKompetensi();
+            if(id === 'modalEditFoto') {
+                const delFotoBtn = document.getElementById('btnDeleteFoto');
+                if (delFotoBtn) {
+                    if (currentUser && currentUser.foto) delFotoBtn.classList.remove('hidden');
+                    else delFotoBtn.classList.add('hidden');
+                }
+            }
         }
         
         function closeModal(id) { 
@@ -4109,6 +4149,9 @@
                             '    <button type="button" id="swal-btn-upload" class="bg-teal-600 hover:bg-teal-700 active:scale-95 text-white px-3.5 py-2 rounded-lg text-xs font-bold transition-all shrink-0 cursor-pointer flex items-center gap-1 shadow-sm">' +
                             '      <i class="fas fa-upload"></i><span>Unggah</span>' +
                             '    </button>' +
+                            '    <button type="button" id="swal-btn-delete-upload" class="' + (rawVal ? '' : 'hidden ') + 'bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-600 border border-rose-200 px-3 py-2 rounded-lg text-xs font-bold transition-all shrink-0 cursor-pointer flex items-center gap-1 shadow-xs" title="Hapus file terpasang">' +
+                            '      <i class="fas fa-trash-alt"></i><span>Hapus</span>' +
+                            '    </button>' +
                             '  </div>' +
                             '  <input type="text" id="swal-edit-val" class="w-full p-2 border border-gray-200 rounded-lg text-xs text-gray-600 bg-gray-100 outline-none" value="' + escapeHtml(rawVal) + '" placeholder="URL Google Drive hasil upload..." readonly>' +
                             '  <p id="swal-upload-status" class="text-[11px] text-gray-500"></p>' +
@@ -4116,10 +4159,55 @@
                         wrapper.innerHTML = fieldHtml;
 
                         const btnUpload = document.getElementById('swal-btn-upload');
+                        const btnDeleteUpload = document.getElementById('swal-btn-delete-upload');
                         const fileInput = document.getElementById('swal-upload-file');
                         const uploadStatusEl = document.getElementById('swal-upload-status');
                         const valUrlInput = document.getElementById('swal-edit-val');
                         const previewArea = document.getElementById('swal-upload-preview-area');
+
+                        if (btnDeleteUpload) {
+                            btnDeleteUpload.onclick = function() {
+                                const curUrl = valUrlInput ? valUrlInput.value : '';
+                                if (!curUrl) return;
+                                btnDeleteUpload.disabled = true;
+                                btnDeleteUpload.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Menghapus...';
+                                if (uploadStatusEl) uploadStatusEl.innerHTML = '<span class="text-rose-600 font-medium"><i class="fas fa-spinner fa-spin mr-1"></i>Sedang menghapus berkas...</span>';
+                                const actorNip = currentUser ? currentUser.nip : '';
+                                if (typeof google !== 'undefined' && google.script && google.script.run && typeof google.script.run.deleteUploadedDocFromDrive === 'function') {
+                                    google.script.run.withSuccessHandler(function(res) {
+                                        btnDeleteUpload.disabled = false;
+                                        btnDeleteUpload.innerHTML = '<i class="fas fa-trash-alt"></i><span>Hapus</span>';
+                                        if (res && res.success) {
+                                            if (valUrlInput) valUrlInput.value = '';
+                                            if (fileInput) fileInput.value = '';
+                                            if (previewArea) previewArea.innerHTML = renderSwalUploadPreviewHtml('');
+                                            btnDeleteUpload.classList.add('hidden');
+                                            if (uploadStatusEl) uploadStatusEl.innerHTML = '<span class="text-green-600 font-bold"><i class="fas fa-check-circle mr-1"></i>Berkas berhasil dihapus.</span>';
+                                            let cachePatch = {};
+                                            cachePatch[colName] = '';
+                                            updateLocalCacheRow(nip, cachePatch);
+                                            if (currentUser && String(currentUser.nip) === String(nip)) {
+                                                syncDeletedColToCurrentUser(colName);
+                                            }
+                                        } else {
+                                            if (uploadStatusEl) uploadStatusEl.innerHTML = '<span class="text-rose-600 font-bold"><i class="fas fa-times-circle mr-1"></i>' + escapeHtml((res && res.message) || 'Gagal menghapus berkas') + '</span>';
+                                        }
+                                    }).withFailureHandler(function() {
+                                        btnDeleteUpload.disabled = false;
+                                        btnDeleteUpload.innerHTML = '<i class="fas fa-trash-alt"></i><span>Hapus</span>';
+                                        if (uploadStatusEl) uploadStatusEl.innerHTML = '<span class="text-rose-600 font-bold"><i class="fas fa-times-circle mr-1"></i>Terjadi kesalahan sistem saat menghapus berkas.</span>';
+                                    }).deleteUploadedDocFromDrive(nip, colName, curUrl, actorNip);
+                                } else {
+                                    btnDeleteUpload.disabled = false;
+                                    btnDeleteUpload.innerHTML = '<i class="fas fa-trash-alt"></i><span>Hapus</span>';
+                                    if (valUrlInput) valUrlInput.value = '';
+                                    if (fileInput) fileInput.value = '';
+                                    if (previewArea) previewArea.innerHTML = renderSwalUploadPreviewHtml('');
+                                    btnDeleteUpload.classList.add('hidden');
+                                    if (uploadStatusEl) uploadStatusEl.innerHTML = '<span class="text-green-600 font-bold"><i class="fas fa-check-circle mr-1"></i>Berkas berhasil dihapus (Simulasi Mock).</span>';
+                                }
+                            };
+                        }
 
                         if (btnUpload && fileInput) {
                             btnUpload.onclick = function() {
@@ -4156,6 +4244,7 @@
                                             if (res && res.success) {
                                                 if (valUrlInput) valUrlInput.value = res.url;
                                                 if (previewArea) previewArea.innerHTML = renderSwalUploadPreviewHtml(res.url);
+                                                if (btnDeleteUpload) btnDeleteUpload.classList.remove('hidden');
                                                 if (uploadStatusEl) uploadStatusEl.innerHTML = '<span class="text-green-600 font-bold"><i class="fas fa-check-circle mr-1"></i>Berkas berhasil diunggah! Klik Simpan untuk memperbarui data.</span>';
                                             } else {
                                                 if (uploadStatusEl) uploadStatusEl.innerHTML = '<span class="text-rose-600 font-bold"><i class="fas fa-times-circle mr-1"></i>' + escapeHtml((res && res.message) || 'Gagal mengunggah berkas') + '</span>';
@@ -4172,6 +4261,7 @@
                                         const mockUrl = 'https://drive.google.com/file/d/mock_' + Date.now();
                                         if (valUrlInput) valUrlInput.value = mockUrl;
                                         if (previewArea) previewArea.innerHTML = renderSwalUploadPreviewHtml(mockUrl);
+                                        if (btnDeleteUpload) btnDeleteUpload.classList.remove('hidden');
                                         if (uploadStatusEl) uploadStatusEl.innerHTML = '<span class="text-green-600 font-bold"><i class="fas fa-check-circle mr-1"></i>Berkas berhasil diunggah (Simulasi Mock)! Klik Simpan untuk memperbarui.</span>';
                                     }
                                 };
@@ -7715,6 +7805,107 @@
         function handleUploadMu() { uploadHelper('inputMu', 'edit_link_mu', 'uploadMuToDrive', 'LINK PELATIHAN MU'); }
         function handleUploadSertifikat() { uploadHelper('inputSertifikat', 'edit_link_sertifikat', 'uploadSertifikatJenjangKarirToDrive', 'LINK SERTIFIKAT JENJANG KARIR'); }
         function handleUploadSpkRkk() { uploadHelper('inputSpkRkk', 'edit_link_spk_rkk', 'uploadSpkRkkToDrive', 'LINK SPK & RKK'); }
+
+        function syncDeletedColToCurrentUser(colName) {
+            if (!currentUser) return;
+            const upper = String(colName || '').trim().toUpperCase();
+            if (upper === 'FOTO') {
+                currentUser.foto = '';
+                updateBiodataUI();
+                return;
+            }
+            for (const key in UPLOAD_DOC_MAP) {
+                const cfg = UPLOAD_DOC_MAP[key];
+                if (cfg.colName === upper) {
+                    currentUser[cfg.userProp] = '';
+                    const hiddenEl = document.getElementById(cfg.hiddenId);
+                    if (hiddenEl) hiddenEl.value = '';
+                    const inputEl = document.getElementById(cfg.inputId);
+                    if (inputEl) inputEl.value = '';
+                    renderSafeUploadPreview('', key);
+                    if (cfg.refreshFn && typeof window[cfg.refreshFn] === 'function') {
+                        window[cfg.refreshFn]();
+                    }
+                    break;
+                }
+            }
+        }
+
+        function handleDeleteUploadedDoc(statusId) {
+            const cfg = UPLOAD_DOC_MAP[statusId];
+            if (!cfg || !currentUser || !currentUser.nip) return;
+            const hiddenEl = document.getElementById(cfg.hiddenId);
+            const currentUrl = (hiddenEl && hiddenEl.value) ? hiddenEl.value : (currentUser[cfg.userProp] || '');
+            if (!currentUrl) return;
+
+            Swal.fire({
+                title: 'Hapus File ' + cfg.label + '?',
+                text: 'File yang sudah diunggah akan dihapus dari profil dan Google Drive.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#e11d48',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Ya, Hapus',
+                cancelButtonText: 'Batal'
+            }).then(function(result) {
+                if (!result.isConfirmed) return;
+                Swal.fire({ title: 'Menghapus file...', allowOutsideClick: false, didOpen: function() { Swal.showLoading(); } });
+                google.script.run.withSuccessHandler(function(res) {
+                    if (res && res.success) {
+                        if (hiddenEl) hiddenEl.value = '';
+                        const inputEl = document.getElementById(cfg.inputId);
+                        if (inputEl) inputEl.value = '';
+                        currentUser[cfg.userProp] = '';
+                        renderSafeUploadPreview('', statusId);
+                        if (cfg.refreshFn && typeof window[cfg.refreshFn] === 'function') {
+                            window[cfg.refreshFn]();
+                        }
+                        let cachePatch = {};
+                        cachePatch[cfg.colName] = '';
+                        updateLocalCacheRow(currentUser.nip, cachePatch);
+                        Swal.fire('Terhapus', 'File ' + cfg.label + ' berhasil dihapus.', 'success');
+                    } else {
+                        Swal.fire('Error', (res && res.message) || 'Gagal menghapus file.', 'error');
+                    }
+                }).withFailureHandler(function(err) {
+                    Swal.fire('Error', 'Gagal menghubungi server saat menghapus file.', 'error');
+                }).deleteUploadedDocFromDrive(currentUser.nip, cfg.colName, currentUrl, currentUser.nip);
+            });
+        }
+
+        function handleDeleteFoto() {
+            if (!currentUser || !currentUser.nip || !currentUser.foto) return;
+            Swal.fire({
+                title: 'Hapus Foto Profil?',
+                text: 'Foto profil Anda akan dihapus dari profil dan Google Drive.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#e11d48',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Ya, Hapus',
+                cancelButtonText: 'Batal'
+            }).then(function(result) {
+                if (!result.isConfirmed) return;
+                Swal.fire({ title: 'Menghapus foto...', allowOutsideClick: false, didOpen: function() { Swal.showLoading(); } });
+                google.script.run.withSuccessHandler(function(res) {
+                    if (res && res.success) {
+                        currentUser.foto = '';
+                        const inputEl = document.getElementById('inputFoto');
+                        if (inputEl) inputEl.value = '';
+                        const delFotoBtn = document.getElementById('btnDeleteFoto');
+                        if (delFotoBtn) delFotoBtn.classList.add('hidden');
+                        updateBiodataUI();
+                        closeModal('modalEditFoto');
+                        updateLocalCacheRow(currentUser.nip, { 'FOTO': '' });
+                        Swal.fire('Terhapus', 'Foto profil berhasil dihapus.', 'success');
+                    } else {
+                        Swal.fire('Error', (res && res.message) || 'Gagal menghapus foto profil.', 'error');
+                    }
+                }).withFailureHandler(function() {
+                    Swal.fire('Error', 'Gagal menghubungi server saat menghapus foto profil.', 'error');
+                }).deleteUploadedDocFromDrive(currentUser.nip, 'FOTO', currentUser.foto, currentUser.nip);
+            });
+        }
 
         function getV(id, fallbackVal) {
             const el = document.getElementById(id);

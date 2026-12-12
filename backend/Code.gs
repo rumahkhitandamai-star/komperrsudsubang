@@ -848,6 +848,65 @@ function uploadIntensifToDrive(b, nip, actorNip) { return genericUpload(b, nip, 
 function uploadHdToDrive(b, nip, actorNip) { return genericUpload(b, nip, '11iY_iZ6WlHJ9oXESDQXKWpe8q2MSSel3', 'HD', null, actorNip); }
 function uploadMuToDrive(b, nip, actorNip) { return genericUpload(b, nip, '1sNThKdiOJPWVSSE8y06cSuY9wQnQjV6c', 'MU', null, actorNip); }
 
+function deleteUploadedDocFromDrive(nip, colName, fileUrl, actorNip) {
+  try {
+    const effectiveActor = actorNip || nip;
+    if (!_canEditNip(nip, effectiveActor)) {
+      return { success: false, message: "Akses ditolak untuk menghapus file atas NIP ini." };
+    }
+
+    const upperCol = String(colName || "").trim().toUpperCase();
+    const allowedCols = [
+      "FOTO",
+      "LINK KTP",
+      "LINK SK TERAKHIR",
+      "LINK JABATAN FUNGSIONAL",
+      "LINK SK KGB",
+      "LINK SERTIFIKAT JENJANG KARIR",
+      "LINK SPK & RKK",
+      "LINK IJAZAH",
+      "LINK STR",
+      "LINK SIPP SIPB",
+      "LINK BTCLS",
+      "LINK PELATIHAN KAMAR OPERASI",
+      "LINK PELATIHAN INTENSIF",
+      "LINK PELATIHAN HD",
+      "LINK PELATIHAN MU"
+    ];
+    if (allowedCols.indexOf(upperCol) === -1) {
+      return { success: false, message: "Kolom upload tidak valid." };
+    }
+
+    if (fileUrl) {
+      try {
+        const urlStr = String(fileUrl).trim();
+        let fileId = "";
+        const dMatch = urlStr.match(/\/d\/([-\w]{25,})/);
+        const idMatch = urlStr.match(/[?&]id=([-\w]{25,})/);
+        const rawMatch = urlStr.match(/[-\w]{25,}/);
+        if (dMatch) fileId = dMatch[1];
+        else if (idMatch) fileId = idMatch[1];
+        else if (rawMatch) fileId = rawMatch[0];
+        if (fileId) {
+          DriveApp.getFileById(fileId).setTrashed(true);
+        }
+      } catch (driveErr) {
+        Logger.log("deleteUploadedDocFromDrive trash skipped: " + driveErr.message);
+      }
+    }
+
+    let updateObj = {};
+    updateObj[upperCol] = "";
+    const updateRes = updateDataByNip(nip, updateObj, effectiveActor);
+    if (!updateRes || !updateRes.success) {
+      return updateRes || { success: false, message: "Gagal mengosongkan link file di database." };
+    }
+    return { success: true, message: "File berhasil dihapus." };
+  } catch (e) {
+    return { success: false, message: "Gagal menghapus file: " + e.message };
+  }
+}
+
 // ==========================================
 // FUNGSI ADMIN / SUPER ADMIN
 // ==========================================
