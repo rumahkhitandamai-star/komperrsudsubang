@@ -293,58 +293,226 @@ function prosesLogin(nip, password, options) {
   }
 }
 
-function prosesLupaPassword(nip, inputEmail) {
-  const sheet = SpreadsheetApp.openById("1fuuoaGFVBFqK3gOKHQFsB5Kr5dqUJSehlCdtnvyrOhA").getSheetByName("DATA KOMPER");
-  if(!sheet) return { success: false, message: "Sistem belum siap. Sheet tidak ditemukan." };
-
-  const data = sheet.getDataRange().getValues();
-  const headersRaw = data[0];
-  const headers = headersRaw.map(function(h) { return String(h).trim().toUpperCase(); });
-  
-  const nipIdx = headers.indexOf("NIP");
-  const emailIdx = headers.indexOf("ALAMAT EMAIL");
-  const passIdx = headers.indexOf("PASSWORD");
-  const namaIdx = headers.indexOf("NAMA");
-  
-  if (nipIdx === -1 || emailIdx === -1 || passIdx === -1) {
-    return { success: false, message: "Kolom NIP, ALAMAT EMAIL, atau PASSWORD tidak ditemukan di database." };
+function _maskEmailAddress(email) {
+  const clean = String(email || "").trim().toLowerCase();
+  const parts = clean.split("@");
+  if (parts.length !== 2) return clean;
+  const local = parts[0];
+  const domain = parts[1];
+  if (local.length <= 2) {
+    return local.charAt(0) + "***@" + domain;
   }
-  
-  for (let i = 1; i < data.length; i++) {
-    if (String(data[i][nipIdx]).trim() === String(nip).trim()) { 
-      
-      let emailRaw = String(data[i][emailIdx] || "").toLowerCase();
-      const email = emailRaw.split(',')[0].trim();
-      const nama = data[i][namaIdx];
-      
-      if (!inputEmail || String(inputEmail).trim().toLowerCase() !== email) {
-        return { success: false, message: "Kombinasi NIP dan Email tidak cocok dengan database kami." };
-      }
-      
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!email || email === "-" || !emailRegex.test(email)) {
-        return { success: false, message: "Email (" + (email || "Kosong") + ") tidak valid. Silakan Hubungi Admin Komite Keperawatan." };
-      }
-      
-      const newPassword = Math.floor(100000 + Math.random() * 900000).toString();
-      
+  return local.substring(0, 2) + "***" + local.charAt(local.length - 1) + "@" + domain;
+}
+
+function _escapeEmailHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function prosesLupaPassword(nip, inputEmail) {
+  let lock = null;
+  try {
+    const cleanNip = String(nip || "").trim();
+    if (!cleanNip) {
+      return { success: false, code: "NIP_REQUIRED", message: "NIP tidak boleh kosong." };
+    }
+
+    const sheet = SpreadsheetApp.openById("1fuuoaGFVBFqK3gOKHQFsB5Kr5dqUJSehlCdtnvyrOhA").getSheetByName("DATA KOMPER");
+    if (!sheet) {
+      return { success: false, code: "SYSTEM_ERROR", message: "Sistem belum siap. Sheet tidak ditemukan." };
+    }
+
+    const data = sheet.getDataRange().getValues();
+    if (data.length <= 1) {
+      return { success: false, code: "NIP_NOT_FOUND", message: "NIP tidak ditemukan dalam sistem." };
+    }
+
+    const headersRaw = data[0];
+    const headers = headersRaw.map(function(h) { return String(h).trim().toUpperCase(); });
+
+    const nipIdx = headers.indexOf("NIP");
+    const emailIdx = headers.indexOf("ALAMAT EMAIL");
+    const passIdx = headers.indexOf("PASSWORD");
+    const namaIdx = headers.indexOf("NAMA");
+
+    if (nipIdx === -1 || emailIdx === -1 || passIdx === -1) {
+      return { success: false, code: "SYSTEM_ERROR", message: "Kolom NIP, ALAMAT EMAIL, atau PASSWORD tidak ditemukan di database." };
+    }
+
+    const emptyEmailPlaceholders = [
+      "", "-", "--", "---", "kosong", "belum diisi", "belum ada",
+      "tidak ada", "n/a", "na", "null", "undefined"
+    ];
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][nipIdx]).trim() === cleanNip) {
+        const nama = namaIdx !== -1 ? String(data[i][namaIdx] || "").trim() : "";
+        const emailRaw = String(data[i][emailIdx] || "").trim();
+        const emailRawLower = emailRaw.toLowerCase();
+
+        // 1. Cek terlebih dahulu apakah pengguna sudah mendaftarkan alamat email di sistem
+        if (emptyEmailPlaceholders.indexOf(emailRawLower) !== -1) {
+          return {
+            success: false,
+            code: "EMAIL_NOT_REGISTERED",
+            nip: cleanNip,
+            nama: nama,
+            message: "Akun dengan NIP " + cleanNip + " belum mendaftarkan alamat email di sistem. Silakan hubungi Admin Komite Keperawatan untuk bantuan reset password dan pendaftaran alamat email Anda."
+          };
+        }
+
+        // Ekstrak seluruh kandidat email valid dari kolom ALAMAT EMAIL
+        const emailCandidates = emailRawLower.split(/[,\s;]+/).map(function(item) {
+          return item.trim();
+        }).filter(function(item) {
+          return item && emptyEmailPlaceholders.indexOf(item) === -1;
+        });
+
+        const validEmails = emailCandidates.filter(function(item) {
+          return emailRegex.test(item);
+        });
+
+        if (validEmails.length === 0) {
+          return {
+            success: false,
+            code: "EMAIL_INVALID",
+            nip: cleanNip,
+            nama: nama,
+            message: "Alamat email yang tercatat pada akun Anda tidak valid. Silakan hubungi Admin Komite Keperawatan untuk memperbarui alamat email Anda."
+          };
+        }
+
+        const primaryEmail = validEmails[0];
+        const maskedPrimary = _maskEmailAddress(primaryEmail);
+        const cleanInputEmail = String(inputEmail || "").trim().toLowerCase();
+
+        // 2. Pastikan pengguna memasukkan alamat email terdaftar untuk verifikasi
+        if (!cleanInputEmail) {
+          return {
+            success: false,
+            code: "EMAIL_REQUIRED",
+            emailMasked: maskedPrimary,
+            message: "Akun Anda memiliki email terdaftar (" + maskedPrimary + "). Silakan masukkan alamat email terdaftar Anda untuk verifikasi pengiriman password baru."
+          };
+        }
+
+        const matchedIdx = validEmails.indexOf(cleanInputEmail);
+        if (matchedIdx === -1) {
+          return {
+            success: false,
+            code: "EMAIL_MISMATCH",
+            emailMasked: maskedPrimary,
+            message: "Alamat email yang Anda masukkan tidak cocok dengan email yang terdaftar di sistem (" + maskedPrimary + "). Pastikan penulisan email benar atau hubungi Admin Komite Keperawatan."
+          };
+        }
+
+        const targetEmail = validEmails[matchedIdx];
+        const maskedTarget = _maskEmailAddress(targetEmail);
+        const newPassword = String(Math.floor(100000 + Math.random() * 900000));
+
+        const displayName = nama || "Pegawai";
+        const subject = "Pemulihan Password - Komite Keperawatan RSUD Subang";
+        const body = "Halo " + displayName + ",\n\n" +
+          "Kami menerima permintaan pemulihan password untuk akun Anda pada aplikasi Komite Keperawatan RSUD Subang.\n\n" +
+          "NIP: " + cleanNip + "\n" +
+          "Password Baru: " + newPassword + "\n\n" +
+          "Silakan gunakan password baru tersebut untuk masuk ke aplikasi, kemudian segera ubah password Anda di menu Profil > Biodata demi keamanan akun.\n\n" +
+          "Terima Kasih,\nAdmin Komite Keperawatan RSUD Subang";
+
+        const htmlBody = '<div style="font-family:Arial,Helvetica,sans-serif;color:#1f2937;line-height:1.6;max-width:520px;margin:0 auto;padding:20px;border:1px solid #e5e7eb;border-radius:12px;">' +
+          '<h2 style="margin:0 0 12px;color:#0f766e;font-size:18px;">Pemulihan Password</h2>' +
+          '<p style="margin:0 0 12px;">Halo <strong>' + _escapeEmailHtml(displayName) + '</strong>,</p>' +
+          '<p style="margin:0 0 16px;">Berikut adalah password baru Anda untuk masuk ke aplikasi <strong>Komite Keperawatan RSUD Subang</strong>:</p>' +
+          '<div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;padding:14px;text-align:center;margin:0 0 16px;">' +
+            '<div style="font-size:12px;color:#0f766e;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">Password Baru</div>' +
+            '<div style="font-size:24px;font-weight:bold;letter-spacing:4px;color:#115e59;">' + newPassword + '</div>' +
+          '</div>' +
+          '<p style="margin:0 0 12px;font-size:13px;color:#4b5563;">NIP: <strong>' + _escapeEmailHtml(cleanNip) + '</strong></p>' +
+          '<p style="margin:0 0 16px;font-size:13px;color:#4b5563;">Harap simpan password ini dengan baik dan segera ubah password Anda melalui menu <strong>Profil &gt; Biodata</strong> setelah berhasil masuk.</p>' +
+          '<p style="margin:0;font-size:12px;color:#6b7280;">Terima Kasih,<br><strong>Admin Komite Keperawatan RSUD Subang</strong></p>' +
+          '</div>';
+
+        // 3. Kirim email terlebih dahulu; jika gagal, password di database tidak diubah
+        let emailSent = false;
+        const sendErrors = [];
         try {
-          const subject = "Pemulihan Password Komite Keperawatan RSUD Subang";
-          const body = "Halo " + nama + ",\n\nBerikut adalah password baru Anda untuk masuk ke aplikasi Komite Keperawatan RSUD Subang:\n\nPassword Baru: " + newPassword + "\n\nHarap simpan password ini dengan baik.\n\nTerima Kasih,\nAdmin Komite Keperawatan RSUD Subang";
-          
-          // Kirim email dulu, jika gagal akan masuk ke catch dan password belum diubah
-          GmailApp.sendEmail(email, subject, body);
-          
-          sheet.getRange(i + 1, passIdx + 1).setValue(newPassword);
-          SpreadsheetApp.flush();
-  
-          return { success: true, message: "Password berhasil di-reset dan dikirim ke email." };
-      } catch(e) {
-        return { success: false, message: "Gagal mengirim email. Detail Error: " + e.message };
+          GmailApp.sendEmail(targetEmail, subject, body, {
+            name: "Komite Keperawatan RSUD Subang",
+            htmlBody: htmlBody
+          });
+          emailSent = true;
+        } catch (eGmail) {
+          sendErrors.push("GmailApp: " + eGmail.message);
+          try {
+            MailApp.sendEmail({
+              to: targetEmail,
+              subject: subject,
+              body: body,
+              htmlBody: htmlBody,
+              name: "Komite Keperawatan RSUD Subang"
+            });
+            emailSent = true;
+          } catch (eMail) {
+            sendErrors.push("MailApp: " + eMail.message);
+          }
+        }
+
+        if (!emailSent) {
+          const combinedErr = sendErrors.join(" | ");
+          const lowerErr = combinedErr.toLowerCase();
+          if (lowerErr.indexOf("limit") !== -1 || lowerErr.indexOf("quota") !== -1 || lowerErr.indexOf("exceeded") !== -1) {
+            return {
+              success: false,
+              code: "SEND_FAILED",
+              message: "Batas pengiriman email harian server sedang penuh. Silakan coba beberapa saat lagi atau hubungi Admin Komite Keperawatan."
+            };
+          }
+          return {
+            success: false,
+            code: "SEND_FAILED",
+            message: "Gagal mengirim password baru ke email terdaftar (" + maskedTarget + "). Silakan coba lagi atau hubungi Admin Komite Keperawatan. Detail: " + combinedErr
+          };
+        }
+
+        // 4. Simpan password baru ke spreadsheet hanya setelah email berhasil dikirim
+        lock = LockService.getScriptLock();
+        lock.tryLock(15000);
+        const passCell = sheet.getRange(i + 1, passIdx + 1);
+        passCell.setNumberFormat("@");
+        passCell.setValue(newPassword);
+        SpreadsheetApp.flush();
+
+        return {
+          success: true,
+          code: "SENT",
+          emailMasked: maskedTarget,
+          message: "Password baru telah berhasil dikirim ke email terdaftar (" + maskedTarget + "). Silakan periksa kotak masuk (Inbox) atau folder Spam Anda."
+        };
       }
     }
+
+    return {
+      success: false,
+      code: "NIP_NOT_FOUND",
+      message: "NIP tidak ditemukan dalam sistem. Pastikan NIP yang Anda masukkan sudah benar."
+    };
+  } catch (e) {
+    return {
+      success: false,
+      code: "SYSTEM_ERROR",
+      message: "Terjadi kesalahan saat memproses permintaan lupa password: " + e.message
+    };
+  } finally {
+    if (lock) {
+      try { lock.releaseLock(); } catch (lErr) {}
+    }
   }
-  return { success: false, message: "NIP tidak ditemukan dalam sistem." };
 }
 
 // ==========================================
@@ -1838,6 +2006,22 @@ const DOKUMEN_FOLDERS = {
   "spk_rkk": "16vGA4gxXLyUTfeNzhT8loNFePp5wa_1G"
 };
 const DOKUMEN_FOLDER_ID = DOKUMEN_FOLDERS.sertifikat;
+const DOKUMEN_ALLOWED_SUBFOLDERS = {
+  "sertifikat": ["Sertifikat Kredensial 2026"],
+  "spk_rkk": ["SPK & RKK 2026"]
+};
+
+function _isAllowedDokumenSubfolder(subName, category) {
+  const cat = String(category || "sertifikat").trim().toLowerCase();
+  const allowedList = DOKUMEN_ALLOWED_SUBFOLDERS[cat];
+  if (!Array.isArray(allowedList)) return true;
+  const normalized = String(subName || "").trim().toLowerCase();
+  if (!normalized) return false;
+  return allowedList.some(function(allowed) {
+    const allowedLower = String(allowed || "").trim().toLowerCase();
+    return normalized === allowedLower || normalized.indexOf(allowedLower + " /") === 0;
+  });
+}
 
 let _cachedUserMap = null;
 function _getUserMap() {
@@ -1875,9 +2059,18 @@ function _clearDokumenCache(category) {
     cache.remove("komper_filelengkap_v3");
     if (category) {
       cache.remove("dokumen_list_" + category);
+      cache.remove("dokumen_list_v2_" + category);
+      cache.remove("dokumen_list_v3_" + category);
+      cache.remove("dokumen_list_v4_" + category);
     } else {
       cache.remove("dokumen_list_sertifikat");
       cache.remove("dokumen_list_spk_rkk");
+      cache.remove("dokumen_list_v2_sertifikat");
+      cache.remove("dokumen_list_v2_spk_rkk");
+      cache.remove("dokumen_list_v3_sertifikat");
+      cache.remove("dokumen_list_v3_spk_rkk");
+      cache.remove("dokumen_list_v4_sertifikat");
+      cache.remove("dokumen_list_v4_spk_rkk");
     }
   } catch(e) {}
 }
@@ -1895,7 +2088,7 @@ function getDokumenList(categoryOrNip, actorNip, forceRefresh) {
     }
 
     const isAdmin = _isAdminOrSuperAdmin(effectiveActor);
-    const cacheKey = "dokumen_list_" + category;
+    const cacheKey = "dokumen_list_v4_" + category;
     const scriptCache = CacheService.getScriptCache();
 
     // 1. Cek Server Cache (CacheService) jika bukan forceRefresh (optimasi kecepatan 0ms)
@@ -1905,7 +2098,14 @@ function getDokumenList(categoryOrNip, actorNip, forceRefresh) {
         if (cachedRaw) {
           const cachedObj = JSON.parse(cachedRaw);
           if (cachedObj && Array.isArray(cachedObj.files)) {
-            const filesWithAuth = cachedObj.files.map(function(f) {
+            const visibleCachedFolders = (cachedObj.folders || []).filter(function(fld) {
+              return _isAllowedDokumenSubfolder(fld && fld.nama, category);
+            });
+            const visibleCachedFiles = cachedObj.files.filter(function(f) {
+              const sub = String((f && f.subfolder) || "").trim();
+              return !sub || _isAllowedDokumenSubfolder(sub, category);
+            });
+            const filesWithAuth = visibleCachedFiles.map(function(f) {
               const isOwner = (f.nipPengunggah && String(f.nipPengunggah).trim() === String(effectiveActor).trim());
               return Object.assign({}, f, { bisaHapus: isAdmin || isOwner });
             });
@@ -1913,7 +2113,7 @@ function getDokumenList(categoryOrNip, actorNip, forceRefresh) {
               success: true,
               category: category,
               cached: true,
-              folders: cachedObj.folders || [],
+              folders: visibleCachedFolders,
               files: filesWithAuth
             };
           }
@@ -2012,12 +2212,14 @@ function getDokumenList(categoryOrNip, actorNip, forceRefresh) {
       }
 
       // 2. Ambil berkas di subfolder (kedalaman 1 & kedalaman 2 jika bersarang)
+      // Subfolder disembunyikan kecuali yang terdaftar pada DOKUMEN_ALLOWED_SUBFOLDERS
       try {
         const subfolders = folder.getFolders();
         while (subfolders.hasNext()) {
           const sub = subfolders.next();
           if (sub.isTrashed()) continue;
           const subName = sub.getName();
+          if (!_isAllowedDokumenSubfolder(subName, category)) continue;
           const subId = sub.getId();
           const subUrl = sub.getUrl();
           let subCount = 0;
